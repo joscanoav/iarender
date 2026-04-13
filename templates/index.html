@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Chat IA con Groq</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #0f172a;
+    color: white;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 100vh;
+    margin: 0;
+}
+
+h2 {
+    margin-top: 20px;
+}
+
+#chat-container {
+    width: 90%;
+    max-width: 600px;
+    height: 70vh;
+    background: #1e293b;
+    border-radius: 10px;
+    padding: 15px;
+    overflow-y: auto;
+    box-shadow: 0 0 10px rgba(0,0,0,0.5);
+}
+
+.message {
+    margin: 10px 0;
+    padding: 10px;
+    border-radius: 8px;
+    max-width: 80%;
+}
+
+.user {
+    background: #3b82f6;
+    align-self: flex-end;
+    text-align: right;
+}
+
+.bot {
+    background: #334155;
+    align-self: flex-start;
+}
+
+#input-container {
+    margin-top: 10px;
+    display: flex;
+    width: 90%;
+    max-width: 600px;
+}
+
+input {
+    flex: 1;
+    padding: 10px;
+    border-radius: 5px;
+    border: none;
+    outline: none;
+}
+
+button {
+    padding: 10px;
+    background: #22c55e;
+    border: none;
+    color: white;
+    cursor: pointer;
+    border-radius: 5px;
+    margin-left: 5px;
+}
+
+button:hover {
+    background: #16a34a;
+}
+</style>
+</head>
+
+<body>
+
+<h2>💬 Chat IA (Groq)</h2>
+
+<div id="chat-container"></div>
+
+<div id="input-container">
+    <input type="text" id="mensaje" placeholder="Escribe tu mensaje..." />
+    <button onclick="enviar()">Enviar</button>
+</div>
+
+<script>
+const chatContainer = document.getElementById("chat-container");
+
+function agregarMensaje(texto, tipo) {
+    const div = document.createElement("div");
+    div.classList.add("message", tipo);
+    div.innerText = texto;
+    chatContainer.appendChild(div);
+    chatContainer.scrollTop = chatContainer.scrollHeight;
+}
+
+async function enviar() {
+    const input = document.getElementById("mensaje");
+    const mensaje = input.value.trim();
+
+    if (!mensaje) return;
+
+    agregarMensaje(mensaje, "user");
+    input.value = "";
+
+    agregarMensaje("Escribiendo...", "bot");
+
+    try {
+        const res = await fetch("/chat", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ mensaje })
+        });
+
+        const data = await res.json();
+
+        // eliminar "Escribiendo..."
+        chatContainer.lastChild.remove();
+
+        if (data.respuesta) {
+            agregarMensaje(data.respuesta, "bot");
+        } else {
+            agregarMensaje("Error: " + data.error, "bot");
+        }
+
+    } catch (error) {
+        chatContainer.lastChild.remove();
+        agregarMensaje("Error de conexión", "bot");
+    }
+}
+
+// enviar con Enter
+document.getElementById("mensaje").addEventListener("keypress", function(e) {
+    if (e.key === "Enter") {
+        enviar();
+    }
+});
+</script>
+
+</body>
+</html>
